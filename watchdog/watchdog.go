@@ -26,6 +26,7 @@ var (
 // Monitor loops over each endpoint and starts a goroutine to monitor each endpoint separately
 func Monitor(cfg *config.Config) {
 	ctx, cancelFunc = context.WithCancel(context.Background())
+	startAlertBatcher(cfg.Alerting)
 	// Initialize semaphore based on concurrency configuration
 	if cfg.Concurrency == 0 {
 		// Unlimited concurrency - use a very high limit
@@ -70,4 +71,5 @@ func Shutdown(cfg *config.Config) {
 		}
 	}
 	cancelFunc()
+	stopAlertBatcher()
 }

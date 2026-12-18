@@ -59,7 +59,7 @@ func handleAlertsToTrigger(ep *endpoint.Endpoint, result *endpoint.Result, alert
 					err = errors.New("error")
 				}
 			} else {
-				err = alertProvider.Send(ep, endpointAlert, result, false)
+				err = sendAlert(alertProvider, ep, endpointAlert, result, false)
 			}
 			if err != nil {
 				slog.Error("Failed to send alert", "type", endpointAlert.Type, "endpoint", ep.Name, "description", endpointAlert.GetDescription(), "error", err.Error())
@@ -105,7 +105,7 @@ func handleAlertsToResolve(ep *endpoint.Endpoint, result *endpoint.Result, alert
 		alertProvider := alertingConfig.GetAlertingProviderByAlertType(endpointAlert.Type)
 		if alertProvider != nil {
 			slog.Info("Sending resolved alert", "type", endpointAlert.Type, "endpoint", ep.Name, "description", endpointAlert.GetDescription())
-			err := alertProvider.Send(ep, endpointAlert, result, true)
+			err := sendAlert(alertProvider, ep, endpointAlert, result, true)
 			if err != nil {
 				slog.Error("Failed to send resolved alert", "type", endpointAlert.Type, "endpoint", ep.Name, "description", endpointAlert.GetDescription(), "error", err.Error())
 			}

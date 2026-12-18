@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/TwiN/gatus/v5/alerting/alert"
+	"github.com/TwiN/gatus/v5/alerting/batching"
 	"github.com/TwiN/gatus/v5/alerting/provider"
 	"github.com/TwiN/gatus/v5/alerting/provider/awsses"
 	"github.com/TwiN/gatus/v5/alerting/provider/clickup"
@@ -53,6 +54,9 @@ import (
 
 // Config is the configuration for alerting providers
 type Config struct {
+	// Batching collects alerts within a time window and sends them as one digest per destination (not a provider)
+	Batching *batching.Config `yaml:"batching,omitempty"`
+
 	// AWSSimpleEmailService is the configuration for the aws-ses alerting provider
 	AWSSimpleEmailService *awsses.AlertProvider `yaml:"aws-ses,omitempty"`
 
@@ -191,7 +195,10 @@ func (config *Config) GetAlertingProviderByAlertType(alertType alert.Type) provi
 			if fieldValue.IsNil() {
 				return nil
 			}
-			return fieldValue.Interface().(provider.AlertProvider)
+			if alertProvider, ok := fieldValue.Interface().(provider.AlertProvider); ok {
+				return alertProvider
+			}
+			break // not a provider, e.g. Batching
 		}
 	}
 	slog.Info("No alerting provider found for alert type", "type", alertType)
