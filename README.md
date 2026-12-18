@@ -56,6 +56,7 @@ Have any feedback or questions? [Create a discussion](https://github.com/TwiN/ga
   - [Client configuration](#client-configuration)
   - [Tunneling](#tunneling)
   - [Alerting](#alerting)
+    - [Batching alerts](#batching-alerts)
     - [Configuring AWS SES alerts](#configuring-aws-ses-alerts)
     - [Configuring ClickUp alerts](#configuring-clickup-alerts)
     - [Configuring Datadog alerts](#configuring-datadog-alerts)
@@ -853,6 +854,7 @@ endpoints:
 | Parameter                  | Description                                                                                                                             | Default |
 |:---------------------------|:----------------------------------------------------------------------------------------------------------------------------------------|:--------|
 | `alerting.awsses`          | Configuration for alerts of type `awsses`. <br />See [Configuring AWS SES alerts](#configuring-aws-ses-alerts).                         | `{}`    |
+| `alerting.batching`        | Send alerts within a time window as one digest. <br />See [Batching alerts](#batching-alerts).                                          | `{}`    |
 | `alerting.clickup`         | Configuration for alerts of type `clickup`. <br />See [Configuring ClickUp alerts](#configuring-clickup-alerts).                        | `{}`    |
 | `alerting.custom`          | Configuration for custom actions on failure or alerts. <br />See [Configuring Custom alerts](#configuring-custom-alerts).               | `{}`    |
 | `alerting.datadog`         | Configuration for alerts of type `datadog`. <br />See [Configuring Datadog alerts](#configuring-datadog-alerts).                        | `{}`    |
@@ -894,6 +896,30 @@ endpoints:
 | `alerting.webex`           | Configuration for alerts of type `webex`. <br />See [Configuring Webex alerts](#configuring-webex-alerts).                              | `{}`    |
 | `alerting.zapier`          | Configuration for alerts of type `zapier`. <br />See [Configuring Zapier alerts](#configuring-zapier-alerts).                           | `{}`    |
 | `alerting.zulip`           | Configuration for alerts of type `zulip`. <br />See [Configuring Zulip alerts](#configuring-zulip-alerts).                              | `{}`    |
+
+
+#### Batching alerts
+When many endpoints fail at once, e.g. because the server hosting them is down, each one sends its own alert and its own
+resolved notification. Batching collects these alerts per destination (alert type, endpoint group and provider override)
+and sends them as one digest that lists every affected endpoint.
+
+| Parameter                     | Description                                                                                                                    | Default       |
+|:------------------------------|:-------------------------------------------------------------------------------------------------------------------------------|:--------------|
+| `alerting.batching.providers` | Alert types to batch. `clickup`, `gitea`, `github`, `gitlab`, `incident-io`, `opsgenie` and `pagerduty` are not supported.     | Required `[]` |
+| `alerting.batching.window`    | How long alerts are collected, starting with the first one. Should exceed the longest endpoint `interval` plus its timeout.    | `2m`          |
+
+- Every batched alert is delayed until its window closes.
+- Triggered and resolved alerts are sent as separate digests; a window with a single alert sends it unchanged.
+- A batched alert counts as sent once it is queued; if sending the digest fails, the error is logged and not retried.
+
+```yaml
+alerting:
+  batching:
+    providers: [ntfy]
+    window: 2m
+  ntfy:
+    topic: "gatus"
+```
 
 
 #### Configuring AWS SES alerts
