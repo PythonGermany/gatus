@@ -302,6 +302,9 @@ func parseAndValidateConfigBytes(yamlBytes []byte) (config *Config, err error) {
 		}
 		// XXX: End of v6.0.0 removals
 		ValidateAlertingConfig(config.Alerting, config.Endpoints, config.ExternalEndpoints)
+		if err := ValidateAlertingBatchingConfig(config.Alerting); err != nil {
+			return nil, err
+		}
 		if err := ValidateSecurityConfig(config); err != nil {
 			return nil, err
 		}
@@ -689,6 +692,23 @@ func ValidateAlertingConfig(alertingConfig *alerting.Config, endpoints []*endpoi
 		}
 	}
 	logr.Infof("[config.ValidateAlertingConfig] configuredProviders=%s; ignoredProviders=%s", validProviders, invalidProviders)
+}
+
+// ValidateAlertingBatchingConfig validates the batching configuration. Must run after ValidateAlertingConfig, which
+// removes invalid providers.
+func ValidateAlertingBatchingConfig(alertingConfig *alerting.Config) error {
+	if alertingConfig == nil || alertingConfig.Batching == nil {
+		return nil
+	}
+	if err := alertingConfig.Batching.ValidateAndSetDefaults(); err != nil {
+		return err
+	}
+	for _, alertType := range alertingConfig.Batching.Providers {
+		if alertingConfig.GetAlertingProviderByAlertType(alertType) == nil {
+			logr.Warnf("[config.ValidateAlertingBatchingConfig] Batching configured for provider=%s, but that provider is not configured", alertType)
+		}
+	}
+	return nil
 }
 
 func ValidateAndSetConcurrencyDefaults(config *Config) {
